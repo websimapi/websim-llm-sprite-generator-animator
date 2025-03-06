@@ -1,0 +1,57 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LLM Sprite Generator & Animator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="controls">
+      <h1>LLM Sprite Generator & Animator</h1>
+      <div class="input-group">
+        <input type="text" id="spritePrompt" placeholder="Describe your character (e.g., pixel art ninja)">
+        <button id="generateBtn">Generate Sprite</button>
+      </div>
+      <div id="loadingIndicator" class="hidden">Generating sprite...</div>
+      <div id="spriteInfo" class="hidden">
+        <h3>Sprite Info</h3>
+        <div id="spriteDescription"></div>
+        <button id="animateBtn">Generate Animation</button>
+        <div id="animationLoadingIndicator" class="hidden">Analyzing and generating animation frames...</div>
+      </div>
+    </div>
+    
+    <div class="display-area">
+      <div class="sprite-display">
+        <div id="spriteContainer" class="hidden">
+          <h3>Generated Sprite</h3>
+          <img id="spriteImage" alt="Generated sprite">
+        </div>
+        <div id="animationContainer" class="hidden">
+          <h3>Animation Frames</h3>
+          <div id="framesContainer"></div>
+        </div>
+      </div>
+      
+      <div id="gameContainer" class="hidden">
+        <h3>Test Your Character</h3>
+        <div class="game-instructions">
+          Use arrow keys or WASD to move the character
+        </div>
+        <div id="gameCanvas"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "websim": "https://websim.dev/npm/websim@0.7.2"
+      }
+    }
+  </script>
+  <script type="module" src="script.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
