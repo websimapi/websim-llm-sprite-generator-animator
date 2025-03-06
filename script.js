@@ -65,6 +65,8 @@ async function generateSprite() {
       aspect_ratio: "1:1"
     });
 
+    console.log("Sprite generated:", result.url);
+    
     // Display the generated sprite
     spriteImage = result.url;
     spriteImage_el.src = spriteImage;
@@ -180,6 +182,8 @@ function generateAnimationFrames(animationData) {
   // Set idle frame (original image)
   animationFrames.idle = spriteImage;
   
+  console.log("Animation data:", animationData);
+  
   // Create a frame using the base image
   const createFrame = (transform) => {
     const canvas = document.createElement('canvas');
@@ -224,69 +228,116 @@ function generateAnimationFrames(animationData) {
         const frameUrl = canvas.toDataURL();
         resolve(frameUrl);
       };
+      img.crossOrigin = "anonymous";  // Enable cross-origin loading
       img.src = spriteImage;
+      
+      // Handle loading errors
+      img.onerror = () => {
+        console.error("Failed to load image for animation frame", spriteImage);
+        // Fallback to using the original image
+        resolve(spriteImage);
+      };
     });
   };
 
   const renderAllFrames = async () => {
-    // Walk Right frames
-    if (animationData.animations.walkRight) {
-      for (const transform of animationData.animations.walkRight) {
-        const frameUrl = await createFrame(transform);
-        animationFrames.walkRight.push(frameUrl);
+    try {
+      // Create a simple animation if LLM didn't provide proper data
+      if (!animationData.animations || 
+          (!animationData.animations.walkRight || !animationData.animations.walkLeft ||
+           !animationData.animations.walkRight.length || !animationData.animations.walkLeft.length)) {
         
-        // Display frame in UI
-        const frameDiv = document.createElement('div');
-        frameDiv.className = 'frame';
-        const frameImg = document.createElement('img');
-        frameImg.src = frameUrl;
-        const frameLabel = document.createElement('div');
-        frameLabel.className = 'frame-label';
-        frameLabel.textContent = 'Walk Right';
-        frameDiv.appendChild(frameImg);
-        frameDiv.appendChild(frameLabel);
-        framesContainer.appendChild(frameDiv);
-      }
-    }
-    
-    // Walk Left frames
-    if (animationData.animations.walkLeft) {
-      for (const transform of animationData.animations.walkLeft) {
-        const frameUrl = await createFrame(transform);
-        animationFrames.walkLeft.push(frameUrl);
+        console.log("Creating default animations");
         
-        // Display frame in UI
-        const frameDiv = document.createElement('div');
-        frameDiv.className = 'frame';
-        const frameImg = document.createElement('img');
-        frameImg.src = frameUrl;
-        const frameLabel = document.createElement('div');
-        frameLabel.className = 'frame-label';
-        frameLabel.textContent = 'Walk Left';
-        frameDiv.appendChild(frameImg);
-        frameDiv.appendChild(frameLabel);
-        framesContainer.appendChild(frameDiv);
+        // Default animation data
+        animationData = {
+          frameCount: 2,
+          animations: {
+            walkRight: [
+              { xOffset: 2, yOffset: 0, rotation: 0, mirror: false },
+              { xOffset: -2, yOffset: 0, rotation: 0, mirror: false }
+            ],
+            walkLeft: [
+              { xOffset: 2, yOffset: 0, rotation: 0, mirror: true },
+              { xOffset: -2, yOffset: 0, rotation: 0, mirror: true }
+            ]
+          }
+        };
       }
+      
+      // Walk Right frames
+      if (animationData.animations.walkRight) {
+        for (const transform of animationData.animations.walkRight) {
+          const frameUrl = await createFrame(transform);
+          animationFrames.walkRight.push(frameUrl);
+          
+          // Display frame in UI
+          const frameDiv = document.createElement('div');
+          frameDiv.className = 'frame';
+          const frameImg = document.createElement('img');
+          frameImg.src = frameUrl;
+          const frameLabel = document.createElement('div');
+          frameLabel.className = 'frame-label';
+          frameLabel.textContent = 'Walk Right';
+          frameDiv.appendChild(frameImg);
+          frameDiv.appendChild(frameLabel);
+          framesContainer.appendChild(frameDiv);
+        }
+      }
+      
+      // Walk Left frames
+      if (animationData.animations.walkLeft) {
+        for (const transform of animationData.animations.walkLeft) {
+          const frameUrl = await createFrame(transform);
+          animationFrames.walkLeft.push(frameUrl);
+          
+          // Display frame in UI
+          const frameDiv = document.createElement('div');
+          frameDiv.className = 'frame';
+          const frameImg = document.createElement('img');
+          frameImg.src = frameUrl;
+          const frameLabel = document.createElement('div');
+          frameLabel.className = 'frame-label';
+          frameLabel.textContent = 'Walk Left';
+          frameDiv.appendChild(frameImg);
+          frameDiv.appendChild(frameLabel);
+          framesContainer.appendChild(frameDiv);
+        }
+      }
+      
+      // Display the original/idle frame
+      const idleDiv = document.createElement('div');
+      idleDiv.className = 'frame';
+      const idleImg = document.createElement('img');
+      idleImg.src = spriteImage;
+      const idleLabel = document.createElement('div');
+      idleLabel.className = 'frame-label';
+      idleLabel.textContent = 'Idle';
+      idleDiv.appendChild(idleImg);
+      idleDiv.appendChild(idleLabel);
+      framesContainer.appendChild(idleDiv);
+      
+      console.log("Animation frames generated:", {
+        idle: animationFrames.idle,
+        walkLeft: animationFrames.walkLeft.length,
+        walkRight: animationFrames.walkRight.length
+      });
+      
+      // Show animation container and game
+      animationContainer.classList.remove('hidden');
+      gameContainer.classList.remove('hidden');
+      
+      // Initialize game
+      initGame();
+    } catch (error) {
+      console.error("Error rendering animation frames:", error);
+      alert("There was a problem creating the animation frames. Trying to continue anyway.");
+      
+      // Try to continue with the game even if animation failed
+      animationContainer.classList.remove('hidden');
+      gameContainer.classList.remove('hidden');
+      initGame();
     }
-    
-    // Display the original/idle frame
-    const idleDiv = document.createElement('div');
-    idleDiv.className = 'frame';
-    const idleImg = document.createElement('img');
-    idleImg.src = spriteImage;
-    const idleLabel = document.createElement('div');
-    idleLabel.className = 'frame-label';
-    idleLabel.textContent = 'Idle';
-    idleDiv.appendChild(idleImg);
-    idleDiv.appendChild(idleLabel);
-    framesContainer.appendChild(idleDiv);
-    
-    // Show animation container and game
-    animationContainer.classList.remove('hidden');
-    gameContainer.classList.remove('hidden');
-    
-    // Initialize game
-    initGame();
   };
   
   renderAllFrames();
@@ -299,6 +350,13 @@ function initGame() {
     clearInterval(animationInterval);
     gameCanvas.innerHTML = '';
   }
+  
+  // Reset character position
+  character.x = Math.floor(gameCanvas.clientWidth / 2) - (character.width / 2);
+  character.y = Math.floor(gameCanvas.clientHeight / 2) - (character.height / 2);
+  character.state = 'idle';
+  character.direction = 'right';
+  character.animationFrame = 0;
   
   // Create character element
   const characterEl = document.createElement('img');
@@ -313,6 +371,13 @@ function initGame() {
   // Set up game loop
   gameActive = true;
   let frameCount = 0;
+  
+  console.log("Game initialized, character at:", character.x, character.y);
+  console.log("Available animations:", {
+    idle: Boolean(animationFrames.idle),
+    walkLeft: animationFrames.walkLeft.length,
+    walkRight: animationFrames.walkRight.length
+  });
   
   animationInterval = setInterval(() => {
     frameCount++;
@@ -338,11 +403,19 @@ function initGame() {
     if (keys['ArrowUp'] || keys['w']) {
       character.y -= character.speed;
       isMoving = true;
+      // Keep current horizontal state if already moving horizontally
+      if (character.state !== 'walkLeft' && character.state !== 'walkRight') {
+        character.state = character.direction === 'left' ? 'walkLeft' : 'walkRight';
+      }
     }
     // Down movement
     else if (keys['ArrowDown'] || keys['s']) {
       character.y += character.speed;
       isMoving = true;
+      // Keep current horizontal state if already moving horizontally
+      if (character.state !== 'walkLeft' && character.state !== 'walkRight') {
+        character.state = character.direction === 'left' ? 'walkLeft' : 'walkRight';
+      }
     }
     
     // Keep character within bounds
@@ -364,9 +437,21 @@ function initGame() {
         if (frames && frames.length > 0) {
           character.animationFrame = (character.animationFrame + 1) % frames.length;
           characterEl.src = frames[character.animationFrame];
+        } else if (character.state === 'walkLeft' && animationFrames.walkRight.length > 0) {
+          // Fallback: use flipped walkRight frames if walkLeft not available
+          characterEl.style.transform = 'scaleX(-1)';
+          character.animationFrame = (character.animationFrame + 1) % animationFrames.walkRight.length;
+          characterEl.src = animationFrames.walkRight[character.animationFrame];
+        } else if (character.state === 'walkRight' && animationFrames.walkLeft.length > 0) {
+          // Fallback: use flipped walkLeft frames if walkRight not available
+          characterEl.style.transform = 'scaleX(1)';
+          character.animationFrame = (character.animationFrame + 1) % animationFrames.walkLeft.length;
+          characterEl.src = animationFrames.walkLeft[character.animationFrame];
+        } else {
+          // Ultimate fallback: use idle frame
+          characterEl.src = animationFrames.idle;
         }
       }
     }
   }, 1000 / 60); // 60 FPS
 }
-
